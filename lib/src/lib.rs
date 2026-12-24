@@ -3,7 +3,7 @@ mod lints;
 mod make;
 mod utils;
 
-pub use lints::LINTS;
+pub use lints::{LINTS, options};
 
 use rnix::{SyntaxElement, SyntaxKind, TextRange, parser::ParseError};
 use std::{convert::Into, default::Default};

@@ -262,6 +262,29 @@ pub struct ConfFile {
 
     #[serde(default = "Vec::new")]
     pub ignore: Vec<String>,
+
+    #[serde(default)]
+    repeated_keys: RepeatedKeysConf,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct RepeatedKeysConf {
+    /// Number of repetitions of a key required to trigger `repeated_keys` (W20)
+    #[serde(default = "default_repeated_keys_threshold")]
+    threshold: usize,
+}
+
+fn default_repeated_keys_threshold() -> usize {
+    lib::options::REPEATED_KEYS_DEFAULT_THRESHOLD
+}
+
+impl Default for RepeatedKeysConf {
+    fn default() -> Self {
+        Self {
+            threshold: default_repeated_keys_threshold(),
+        }
+    }
 }
 
 impl ConfFile {
@@ -289,12 +312,17 @@ impl ConfFile {
         let ideal_config = {
             let disabled = vec![];
             let ignore = vec![".direnv".into()];
-            Self { disabled, ignore }
+            Self {
+                disabled,
+                ignore,
+                repeated_keys: RepeatedKeysConf::default(),
+            }
         };
         toml::ser::to_string_pretty(&ideal_config).unwrap()
     }
     #[must_use]
     pub fn lints(&self) -> LintMap {
+        lib::options::set_repeated_keys_threshold(self.repeated_keys.threshold);
         utils::lint_map_of(
             (*LINTS)
                 .iter()
